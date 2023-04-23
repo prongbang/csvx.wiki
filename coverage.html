@@ -1,0 +1,943 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>csvx: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/prongbang/csvx/append.go (93.3%)</option>
+				
+				<option value="file1">github.com/prongbang/csvx/common.go (100.0%)</option>
+				
+				<option value="file2">github.com/prongbang/csvx/convert.go (100.0%)</option>
+				
+				<option value="file3">github.com/prongbang/csvx/parser.go (100.0%)</option>
+				
+				<option value="file4">github.com/prongbang/csvx/quote.go (87.5%)</option>
+				
+				<option value="file5">github.com/prongbang/csvx/reader.go (100.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package csvx
+
+import (
+        "encoding/csv"
+        "os"
+)
+
+// Append appends the given record to the end of the file specified by the filePath parameter. The record should be
+// a slice of strings, where each string represents a field of the record. If the file does not exist, it will be created.
+// If an error occurs during the operation, an error value will be returned.
+func Append(filePath string, record []string) error <span class="cov8" title="1">{
+        // Check if the file exists
+        if _, err := os.Stat(filePath); os.IsNotExist(err) </span><span class="cov8" title="1">{
+                // Create the file if it doesn't exist
+                _, err = os.Create(filePath)
+                if err != nil </span><span class="cov8" title="1">{
+                        return err
+                }</span>
+        }
+
+        // Open the CSV file for writing and appending
+        <span class="cov8" title="1">file, err := os.OpenFile(filePath, os.O_WRONLY|os.O_APPEND, 0644)
+        if err != nil </span><span class="cov8" title="1">{
+                return err
+        }</span>
+        <span class="cov8" title="1">defer func(file *os.File) </span><span class="cov8" title="1">{
+                _ = file.Close()
+        }</span>(file)
+
+        // Create a new CSV writer and pass in the opened file
+        <span class="cov8" title="1">writer := csv.NewWriter(file)
+        defer writer.Flush()
+
+        // Write the new row to the CSV file
+        err = writer.Write(record)
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package csvx
+
+import (
+        "reflect"
+        "strconv"
+        "strings"
+)
+
+const bom = "\ufeff"
+
+// RemoveDoubleQuote remove double quote (") and clear unicode from text
+func RemoveDoubleQuote(text string) string <span class="cov8" title="1">{
+        text = ClearUnicode(text)
+        if len(text) &gt;= 2 &amp;&amp; text[0] == '"' &amp;&amp; text[len(text)-1] == '"' </span><span class="cov8" title="1">{
+                text = text[1 : len(text)-1]
+        }</span>
+        <span class="cov8" title="1">return text</span>
+}
+
+// ClearUnicode clear unicode from text
+func ClearUnicode(text string) string <span class="cov8" title="1">{
+        result := strings.TrimPrefix(text, bom)
+        return strings.TrimSpace(result)
+}</span>
+
+// IsFloat returns true if the given reflect.Type is a float32 or float64 type, and false otherwise.
+// This function can be used to check whether a given type is a floating-point type, which may be useful
+// for type assertions and other operations that require type checking. If the given type is not a valid
+// float type, this function will return false.
+func IsFloat(t reflect.Type) bool <span class="cov8" title="1">{
+        if t.Kind() == reflect.Float32 || t == reflect.TypeOf(float64(0)) </span><span class="cov8" title="1">{
+                return true
+        }</span>
+        <span class="cov8" title="1">return false</span>
+}
+
+// IsPointer checks whether the given interface is a pointer.
+// Returns true if the input is a pointer type, otherwise false.
+func IsPointer(t reflect.Type) bool <span class="cov8" title="1">{
+        return t.Kind() == reflect.Pointer || t.Kind() == reflect.Ptr
+}</span>
+
+// F64ToString converts the given float64 value to a string representation.
+// The resulting string will be formatted as a decimal number with up to 10 decimal places.
+// This function can be used to convert floating-point values to string values, which may be useful
+// for printing or other output operations. If the given value is NaN or infinite, the resulting string will reflect this.
+// If the given value is not representable as a finite decimal number, this function may return an inaccurate or nonsensical result.
+func F64ToString(num float64) string <span class="cov8" title="1">{
+        return strconv.FormatFloat(num, 'f', -1, 64)
+}</span>
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package csvx
+
+import (
+        "bytes"
+        "encoding/csv"
+        "fmt"
+        "reflect"
+        "strconv"
+        "strings"
+)
+
+// Utf8BOM represents the Byte Order Mark (BOM) for UTF-8 encoding.
+// It is used to signal UTF-8 encoding in text files for better compatibility with tools like Excel.
+const Utf8BOM = "\uFEFF"
+
+type convertConfig struct {
+        ignoreDoubleQuote bool
+        decimals          map[string]int
+}
+
+// ConvertOption configures conversion behavior for ConvertWith.
+type ConvertOption func(*convertConfig)
+
+// WithIgnoreDoubleQuote controls whether ConvertWith wraps CSV cells with double quotes.
+func WithIgnoreDoubleQuote(ignore bool) ConvertOption <span class="cov8" title="1">{
+        return func(config *convertConfig) </span><span class="cov8" title="1">{
+                config.ignoreDoubleQuote = ignore
+        }</span>
+}
+
+// WithDecimal sets decimal precision for a float field by struct field name, field tag, or header tag.
+func WithDecimal(field string, precision int) ConvertOption <span class="cov8" title="1">{
+        return func(config *convertConfig) </span><span class="cov8" title="1">{
+                if precision &lt; 0 </span><span class="cov8" title="1">{
+                        return
+                }</span>
+                <span class="cov8" title="1">if config.decimals == nil </span><span class="cov8" title="1">{
+                        config.decimals = map[string]int{}
+                }</span>
+                <span class="cov8" title="1">config.decimals[field] = precision</span>
+        }
+}
+
+// WithDecimals sets decimal precision for multiple float fields.
+func WithDecimals(decimals map[string]int) ConvertOption <span class="cov8" title="1">{
+        return func(config *convertConfig) </span><span class="cov8" title="1">{
+                for field, precision := range decimals </span><span class="cov8" title="1">{
+                        if precision &lt; 0 </span><span class="cov8" title="1">{
+                                continue</span>
+                        }
+                        <span class="cov8" title="1">if config.decimals == nil </span><span class="cov8" title="1">{
+                                config.decimals = map[string]int{}
+                        }</span>
+                        <span class="cov8" title="1">config.decimals[field] = precision</span>
+                }
+        }
+}
+
+// Format formats a slice of strings as a single, comma-separated string. Each element in the slice will be separated
+// by a comma and a space. This function can be used to generate formatted output for CSV files or other data formats
+// that use comma-separated values. If the input slice is empty, this function will return an empty string.
+func Format(cell []string) string <span class="cov8" title="1">{
+        return strings.Join(cell, ",")
+}</span>
+
+// Convert array struct to csv format
+// Struct supported
+//
+//        type MyStruct struct {
+//                Name string `json:"name" header:"Name" no:"2"`
+//                ID   int    `json:"id" header:"ID" no:"1"`
+//        }
+//
+// m := []MyStruct{{ID: 1, Name: "N1"}, {ID: 2, Name: "N2"}}
+// csv := csvx.Convert[MyStruct](m)
+//
+// Result:
+//
+//        "ID","Name"
+//        "1","N1"
+//        "2","N2"
+func Convert[T any](data []T, ignoreDoubleQuote ...bool) string <span class="cov8" title="1">{
+        config := convertConfig{}
+        if len(ignoreDoubleQuote) &gt; 0 </span><span class="cov8" title="1">{
+                config.ignoreDoubleQuote = ignoreDoubleQuote[0]
+        }</span>
+        <span class="cov8" title="1">return convert(data, config)</span>
+}
+
+// ConvertWith converts array struct to csv format with options.
+func ConvertWith[T any](data []T, options ...ConvertOption) string <span class="cov8" title="1">{
+        config := convertConfig{}
+        for _, option := range options </span><span class="cov8" title="1">{
+                option(&amp;config)
+        }</span>
+        <span class="cov8" title="1">return convert(data, config)</span>
+}
+
+func convert[T any](data []T, config convertConfig) string <span class="cov8" title="1">{
+        size := len(data)
+        if size &gt; 0 </span><span class="cov8" title="1">{
+
+                // Config format value
+                valueFormatCore := "%v"
+
+                // Initialize the element
+                var headers []string
+                rows := make([][]string, size)
+
+                // Mapping
+                sheets := []string{}
+                for r, d := range data </span><span class="cov8" title="1">{
+                        el := reflect.ValueOf(&amp;d).Elem()
+
+                        colsRaw := el.NumField()
+                        cols := 0
+                        for c := 0; c &lt; colsRaw; c++ </span><span class="cov8" title="1">{
+                                _, fOk := headerLookup[T](d, c)
+                                _, iOk := noLookup[T](d, c)
+                                if !fOk || !iOk </span><span class="cov8" title="1">{
+                                        continue</span>
+                                }
+                                <span class="cov8" title="1">cols++</span>
+                        }
+                        <span class="cov8" title="1">if headers == nil </span><span class="cov8" title="1">{
+                                headers = make([]string, cols)
+                        }</span>
+                        <span class="cov8" title="1">if len(rows[r]) == 0 </span><span class="cov8" title="1">{
+                                rows[r] = make([]string, cols)
+                        }</span>
+
+                        <span class="cov8" title="1">for c := 0; c &lt; colsRaw; c++ </span><span class="cov8" title="1">{
+                                value := el.Field(c)
+                                field, fOk := headerLookup[T](d, c)
+                                index, iOk := noLookup[T](d, c)
+                                if !fOk || !iOk </span><span class="cov8" title="1">{
+                                        continue</span>
+                                }
+
+                                <span class="cov8" title="1">if i, err := strconv.Atoi(index); err == nil </span><span class="cov8" title="1">{
+                                        if r == 0 </span><span class="cov8" title="1">{
+                                                headers[i-1] = wrapCell(field, config.ignoreDoubleQuote)
+                                        }</span>
+                                        <span class="cov8" title="1">if IsFloat(value.Type()) </span><span class="cov8" title="1">{
+                                                rows[r][i-1] = wrapCell(floatToString(d, c, value.Float(), config), config.ignoreDoubleQuote)
+                                        }</span> else<span class="cov8" title="1"> {
+                                                nValue := ""
+                                                if IsPointer(value.Type()) </span><span class="cov8" title="1">{
+                                                        if value.Elem().IsValid() </span><span class="cov8" title="1">{
+                                                                elem := value.Elem()
+                                                                if IsFloat(elem.Type()) </span><span class="cov8" title="1">{
+                                                                        nValue = floatToString(d, c, elem.Float(), config)
+                                                                }</span> else<span class="cov8" title="1"> {
+                                                                        nValue = RemoveDoubleQuote(fmt.Sprintf(valueFormatCore, elem))
+                                                                }</span>
+                                                        } else<span class="cov8" title="1"> {
+                                                                // Use default from tag
+                                                                if def, dOk := defaultLookup[T](d, c); dOk </span><span class="cov8" title="1">{
+                                                                        nValue = def
+                                                                }</span>
+                                                        }
+                                                } else<span class="cov8" title="1"> {
+                                                        nValue = RemoveDoubleQuote(fmt.Sprintf(valueFormatCore, value))
+                                                }</span>
+                                                <span class="cov8" title="1">rows[r][i-1] = wrapCell(nValue, config.ignoreDoubleQuote)</span>
+                                        }
+                                }
+                        }
+
+                        // Convert array to csv format
+                        <span class="cov8" title="1">if len(sheets) == 0 </span><span class="cov8" title="1">{
+                                sheets = append(sheets, Format(headers))
+                        }</span>
+                        <span class="cov8" title="1">sheets = append(sheets, Format(rows[r]))</span>
+                }
+
+                // Add enter end line
+                <span class="cov8" title="1">result := strings.Join(sheets, "\n")
+                return Utf8BOM + result</span>
+        }
+
+        <span class="cov8" title="1">return ""</span>
+}
+
+func decimalLookup[T any](d T, c int) (string, bool) <span class="cov8" title="1">{
+        return reflect.ValueOf(d).Type().Field(c).Tag.Lookup("decimal")
+}</span>
+
+func floatToString[T any](d T, c int, value float64, config convertConfig) string <span class="cov8" title="1">{
+        precision, ok := decimalPrecision(d, c, config)
+        if !ok </span><span class="cov8" title="1">{
+                return F64ToString(value)
+        }</span>
+        <span class="cov8" title="1">return strconv.FormatFloat(value, 'f', precision, 64)</span>
+}
+
+func decimalPrecision[T any](d T, c int, config convertConfig) (int, bool) <span class="cov8" title="1">{
+        structField := reflect.ValueOf(d).Type().Field(c)
+        if config.decimals != nil </span><span class="cov8" title="1">{
+                if precision, ok := config.decimals[structField.Name]; ok </span><span class="cov8" title="1">{
+                        return precision, true
+                }</span>
+                <span class="cov8" title="1">for _, tag := range []string{"field", "header"} </span><span class="cov8" title="1">{
+                        if field, ok := structField.Tag.Lookup(tag); ok </span><span class="cov8" title="1">{
+                                if precision, ok := config.decimals[field]; ok </span><span class="cov8" title="1">{
+                                        return precision, true
+                                }</span>
+                        }
+                }
+        }
+
+        <span class="cov8" title="1">decimal, ok := decimalLookup(d, c)
+        if !ok </span><span class="cov8" title="1">{
+                return 0, false
+        }</span>
+
+        <span class="cov8" title="1">precision, err := strconv.Atoi(decimal)
+        if err != nil || precision &lt; 0 </span><span class="cov8" title="1">{
+                return 0, false
+        }</span>
+        <span class="cov8" title="1">return precision, true</span>
+}
+
+// ManualConvert performs a manual conversion of the input data.
+// It applies the specified rules or transformations to achieve the desired output.
+func ManualConvert[T any](data []T, headers []string, onRecord func(data T) []string) string <span class="cov8" title="1">{
+        size := len(data)
+        if size == 0 </span><span class="cov8" title="1">{
+                return ""
+        }</span>
+
+        <span class="cov8" title="1">var buffer bytes.Buffer
+        w := csv.NewWriter(&amp;buffer)
+
+        _ = w.Write(headers)
+        for _, d := range data </span><span class="cov8" title="1">{
+                row := onRecord(d)
+                _ = w.Write(row)
+        }</span>
+        <span class="cov8" title="1">w.Flush()
+        return fmt.Sprintf("%s%s", Utf8BOM, buffer.String())</span>
+}
+
+// TryConvert attempts to convert the input data to the specified format.
+// It handles errors gracefully and returns the converted result along with an error (if any).
+func TryConvert[T any](data []T, ignoreDoubleQuote ...bool) string <span class="cov8" title="1">{
+        if len(data) == 0 </span><span class="cov8" title="1">{
+                return ""
+        }</span>
+
+        // Config format value
+        <span class="cov8" title="1">valueFormatCore := "%v"
+        ignore := len(ignoreDoubleQuote) &gt; 0
+
+        // Use reflection to get the type of the struct
+        t := reflect.TypeOf(data[0])
+
+        cols := 0
+        numField := t.NumField()
+        hmap := make(map[int]string)
+        nmap := make(map[int]int)
+        dmap := make(map[int]string)
+        for i := 0; i &lt; numField; i++ </span><span class="cov8" title="1">{
+                header, hOk := headerLookup[T](data[0], i)
+                noStr, nOk := noLookup[T](data[0], i)
+                def, _ := defaultLookup[T](data[0], i)
+                if hOk &amp;&amp; nOk </span><span class="cov8" title="1">{
+                        no, err := strconv.Atoi(noStr)
+                        if err != nil </span><span class="cov8" title="1">{
+                                continue</span>
+                        }
+                        // Convert to index of array
+                        <span class="cov8" title="1">index := no - 1
+                        nmap[index] = i
+                        hmap[index] = header
+                        dmap[index] = def
+                        cols++</span>
+                }
+        }
+
+        <span class="cov8" title="1">var headers strings.Builder
+        var records strings.Builder
+
+        for r, d := range data </span><span class="cov8" title="1">{
+                el := reflect.ValueOf(&amp;d).Elem()
+                for c := 0; c &lt; cols; c++ </span><span class="cov8" title="1">{
+                        idx := nmap[c]
+
+                        // Header
+                        header := hmap[c]
+                        if r == 0 </span><span class="cov8" title="1">{
+                                headers.WriteString(fmt.Sprintf("%v", header))
+                                if c &lt; cols-1 </span><span class="cov8" title="1">{
+                                        headers.WriteString(",")
+                                }</span>
+                        }
+
+                        // Records
+                        <span class="cov8" title="1">field := el.Field(idx)
+
+                        if IsFloat(field.Type()) </span><span class="cov8" title="1">{
+                                records.WriteString(wrapCell(F64ToString(field.Float()), ignore))
+                        }</span> else<span class="cov8" title="1"> {
+                                value := ""
+                                if IsPointer(field.Type()) </span><span class="cov8" title="1">{
+                                        if field.Elem().IsValid() </span><span class="cov8" title="1">{
+                                                value = fmt.Sprintf(valueFormatCore, field.Elem())
+                                        }</span> else<span class="cov8" title="1"> {
+                                                // Use default from tag
+                                                value = dmap[c]
+                                        }</span>
+                                } else<span class="cov8" title="1"> {
+                                        value = fmt.Sprintf(valueFormatCore, field)
+                                }</span>
+                                <span class="cov8" title="1">records.WriteString(wrapCell(value, ignore))</span>
+                        }
+                        <span class="cov8" title="1">if c &lt; cols-1 </span><span class="cov8" title="1">{
+                                records.WriteString(",")
+                        }</span> else<span class="cov8" title="1"> {
+                                records.WriteString("\n")
+                        }</span>
+                }
+        }
+
+        <span class="cov8" title="1">return fmt.Sprintf("%s%s\n%s", Utf8BOM, headers.String(), records.String())</span>
+}
+
+// wrapCell quotes a cell with QuoteCell unless quoting is turned off.
+func wrapCell(value string, ignoreDoubleQuote bool) string <span class="cov8" title="1">{
+        if ignoreDoubleQuote </span><span class="cov8" title="1">{
+                return value
+        }</span>
+        <span class="cov8" title="1">return QuoteCell(value)</span>
+}
+
+func headerLookup[T any](d T, c int) (string, bool) <span class="cov8" title="1">{
+        return reflect.ValueOf(d).Type().Field(c).Tag.Lookup("header")
+}</span>
+
+func noLookup[T any](d T, c int) (string, bool) <span class="cov8" title="1">{
+        return reflect.ValueOf(d).Type().Field(c).Tag.Lookup("no")
+}</span>
+
+func defaultLookup[T any](d T, c int) (string, bool) <span class="cov8" title="1">{
+        return reflect.ValueOf(d).Type().Field(c).Tag.Lookup("default")
+}</span>
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package csvx
+
+import (
+        "bufio"
+        "encoding/csv"
+        "fmt"
+        "io"
+        "mime/multipart"
+        "reflect"
+        "strconv"
+)
+
+type model[T any] struct {
+        Data T
+}
+
+// FileHeaderReader extracts the header of a multipart file specified by the given *multipart.FileHeader parameter
+// and returns a slice of slices of strings representing the parsed header. Each slice in the result represents
+// a single header field, where the first element is the header field name and the second element is the header field value.
+// If the header is empty or cannot be parsed, an empty slice will be returned. If an error occurs during the operation,
+// an error value will be returned.
+// Ex:
+// file, _ := c.FormFile("file")
+// rows, err := csvx.FileHeaderReader(file)
+func FileHeaderReader(fileHeader *multipart.FileHeader) ([][]string, error) <span class="cov8" title="1">{
+        file, err := fileHeader.Open()
+        if err != nil </span><span class="cov8" title="1">{
+                return [][]string{}, err
+        }</span>
+
+        // Parse the file
+        <span class="cov8" title="1">r := csv.NewReader(bufio.NewReader(file))
+
+        // Read the records
+        _, err = r.Read()
+        if err != nil </span><span class="cov8" title="1">{
+                return [][]string{}, err
+        }</span>
+
+        // Iterate through the records
+        <span class="cov8" title="1">rows := [][]string{}
+        for </span><span class="cov8" title="1">{
+                // Read each record from csv
+                record, e := r.Read()
+                if e == io.EOF </span><span class="cov8" title="1">{
+                        break</span>
+                }
+
+                <span class="cov8" title="1">rows = append(rows, record)</span>
+        }
+
+        <span class="cov8" title="1">return rows, nil</span>
+}
+
+// ParserString is a generic function that takes a slice of slices of strings as input and returns a slice of values of type T,
+// where T is a type parameter that represents the desired output type. The input slice should represent a CSV file
+// or other tabular data in which each inner slice represents a single row of data, and each element in the inner slice represents
+// a single field value. This function will attempt to parse each field value into the corresponding type T using the built-in strconv package.
+// If parsing fails or the input slice is empty, an empty slice of type T will be returned.
+//
+//        type Struct struct {
+//                  ID   string `header:"ID"`
+//                  Name string `header:"Name Space"`
+//        }
+//
+//        rows := [][]string{
+//           {"ID", "Name Space"},
+//           {"1", "Name1"},
+//        }
+//
+// s := csvx.ParserString[Struct](rows)
+func ParserString[T any](rows [][]string) []T <span class="cov8" title="1">{
+        var structs []T
+
+        if len(rows) == 0 </span><span class="cov8" title="1">{
+                return structs
+        }</span>
+
+        <span class="cov8" title="1">header := rows[0]
+        for i, row := range rows </span><span class="cov8" title="1">{
+                if i == 0 </span><span class="cov8" title="1">{
+                        continue</span>
+                }
+
+                <span class="cov8" title="1">record := model[T]{}
+                structValue := reflect.ValueOf(&amp;record.Data).Elem()
+
+                for j, field := range row </span><span class="cov8" title="1">{
+                        structField := structValue.FieldByNameFunc(func(fieldName string) bool </span><span class="cov8" title="1">{
+                                f, _ := reflect.TypeOf(record.Data).FieldByName(fieldName)
+                                fieldTag := f.Tag.Get("header")
+                                head := RemoveDoubleQuote(header[j])
+                                return fieldTag == fmt.Sprintf("%v", head)
+                        }</span>)
+
+                        <span class="cov8" title="1">if structField.IsValid() </span><span class="cov8" title="1">{
+                                structField.SetString(field)
+                        }</span>
+                }
+
+                <span class="cov8" title="1">structs = append(structs, record.Data)</span>
+        }
+
+        <span class="cov8" title="1">return structs</span>
+}
+
+// Parser parses the provided input data and returns the result.
+// It handles different formats based on the input type.
+func Parser[T any](rows [][]string) []T <span class="cov8" title="1">{
+        var structs []T
+
+        if len(rows) == 0 </span><span class="cov8" title="1">{
+                return structs
+        }</span>
+
+        <span class="cov8" title="1">header := rows[0]
+        for i, row := range rows </span><span class="cov8" title="1">{
+                if i == 0 </span><span class="cov8" title="1">{
+                        continue</span>
+                }
+
+                <span class="cov8" title="1">record := model[T]{}
+                structValue := reflect.ValueOf(&amp;record.Data).Elem()
+
+                for j, field := range row </span><span class="cov8" title="1">{
+                        structField := structValue.FieldByNameFunc(func(fieldName string) bool </span><span class="cov8" title="1">{
+                                f, _ := reflect.TypeOf(record.Data).FieldByName(fieldName)
+                                fieldTag := f.Tag.Get("header")
+                                head := RemoveDoubleQuote(header[j])
+                                return fieldTag == fmt.Sprintf("%v", head)
+                        }</span>)
+
+                        <span class="cov8" title="1">if structField.IsValid() </span><span class="cov8" title="1">{
+                                // Convert the value based on the field kind
+                                switch structField.Kind() </span>{
+                                case reflect.Ptr:<span class="cov8" title="1">
+                                        // Handle pointer types
+                                        fieldType := structField.Type()
+                                        elemType := fieldType.Elem()
+                                        ptrValue := reflect.New(elemType)
+                                        switch elemType.Kind() </span>{
+                                        case reflect.String:<span class="cov8" title="1">
+                                                ptrValue.Elem().SetString(field)</span>
+                                        case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:<span class="cov8" title="1">
+                                                value, err := strconv.ParseInt(field, 10, 64)
+                                                if err == nil </span><span class="cov8" title="1">{
+                                                        ptrValue.Elem().SetInt(value)
+                                                }</span> else<span class="cov8" title="1"> {
+                                                        structField.Set(reflect.Zero(fieldType))
+                                                        continue</span>
+                                                }
+                                        case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:<span class="cov8" title="1">
+                                                value, err := strconv.ParseUint(field, 10, 64)
+                                                if err == nil </span><span class="cov8" title="1">{
+                                                        ptrValue.Elem().SetUint(value)
+                                                }</span> else<span class="cov8" title="1"> {
+                                                        structField.Set(reflect.Zero(fieldType))
+                                                        continue</span>
+                                                }
+                                        case reflect.Float32, reflect.Float64:<span class="cov8" title="1">
+                                                value, err := strconv.ParseFloat(field, 64)
+                                                if err == nil </span><span class="cov8" title="1">{
+                                                        ptrValue.Elem().SetFloat(value)
+                                                }</span> else<span class="cov8" title="1"> {
+                                                        structField.Set(reflect.Zero(fieldType))
+                                                        continue</span>
+                                                }
+                                        case reflect.Bool:<span class="cov8" title="1">
+                                                value, err := strconv.ParseBool(field)
+                                                if err == nil </span><span class="cov8" title="1">{
+                                                        ptrValue.Elem().SetBool(value)
+                                                }</span>
+                                        case reflect.Struct:<span class="cov8" title="1">
+                                                ptrValue.Elem().Set(reflect.ValueOf(field))</span>
+                                        }
+                                        <span class="cov8" title="1">structField.Set(ptrValue)</span>
+                                default:<span class="cov8" title="1">
+                                        // Handle non-pointer types as before
+                                        switch structField.Kind() </span>{
+                                        case reflect.String:<span class="cov8" title="1">
+                                                structField.SetString(field)</span>
+                                        case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:<span class="cov8" title="1">
+                                                value, err := strconv.ParseInt(field, 10, 64)
+                                                if err == nil </span><span class="cov8" title="1">{
+                                                        structField.SetInt(value)
+                                                }</span>
+                                        case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:<span class="cov8" title="1">
+                                                value, err := strconv.ParseUint(field, 10, 64)
+                                                if err == nil </span><span class="cov8" title="1">{
+                                                        structField.SetUint(value)
+                                                }</span>
+                                        case reflect.Float32, reflect.Float64:<span class="cov8" title="1">
+                                                value, err := strconv.ParseFloat(field, 64)
+                                                if err == nil </span><span class="cov8" title="1">{
+                                                        structField.SetFloat(value)
+                                                }</span>
+                                        case reflect.Bool:<span class="cov8" title="1">
+                                                value, err := strconv.ParseBool(field)
+                                                if err == nil </span><span class="cov8" title="1">{
+                                                        structField.SetBool(value)
+                                                }</span>
+                                        case reflect.Struct:<span class="cov8" title="1">
+                                                structField.Set(reflect.ValueOf(field))</span>
+                                        }
+                                }
+                        }
+                }
+
+                <span class="cov8" title="1">structs = append(structs, record.Data)</span>
+        }
+
+        <span class="cov8" title="1">return structs</span>
+}
+
+// ParserFunc processes the input data using a custom parsing function.
+// This allows for flexible and reusable parsing logic.
+//
+//        err := csvx.ParserFunc(true, rows, func (record []string) {
+//                return nil
+//        })
+func ParserFunc(excludeHeader bool, rows [][]string, onRecord func([]string) error) error <span class="cov8" title="1">{
+        for i, row := range rows </span><span class="cov8" title="1">{
+                if excludeHeader &amp;&amp; i == 0 </span><span class="cov8" title="1">{
+                        continue</span>
+                }
+                <span class="cov8" title="1">if err := onRecord(row); err != nil </span><span class="cov8" title="1">{
+                        return err
+                }</span>
+        }
+        <span class="cov8" title="1">return nil</span>
+}
+
+// ParserByReader parses data from an io.Reader and returns the result.
+// This is useful for streaming data or reading from large files.
+func ParserByReader[T any](ir *csv.Reader, delimiter ...rune) []T <span class="cov8" title="1">{
+        d := ','
+        if len(delimiter) &gt; 0 </span><span class="cov8" title="1">{
+                d = delimiter[0]
+        }</span>
+        <span class="cov8" title="1">return Parser[T](Reader(ir, func(r *csv.Reader) </span><span class="cov8" title="1">{
+                r.Comma = d
+        }</span>))
+}
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">package csvx
+
+import (
+        "bufio"
+        "io"
+        "strings"
+)
+
+// QuoteCell wraps a cell with double quotes and escapes every double quote inside it as "" (RFC 4180),
+// so a value containing a comma, a double quote or a line break stays in one column.
+//
+// QuoteCell(`say "hi", ok`) =&gt; `"say ""hi"", ok"`
+func QuoteCell(cell string) string <span class="cov8" title="1">{
+        return `"` + strings.ReplaceAll(cell, `"`, `""`) + `"`
+}</span>
+
+// FormatQuoted formats a row as one CSV line with every cell wrapped by QuoteCell.
+//
+// FormatQuoted([]string{"1", "a,b"}) =&gt; `"1","a,b"`
+func FormatQuoted(cells []string) string <span class="cov8" title="1">{
+        quoted := make([]string, len(cells))
+        for i, cell := range cells </span><span class="cov8" title="1">{
+                quoted[i] = QuoteCell(cell)
+        }</span>
+        <span class="cov8" title="1">return Format(quoted)</span>
+}
+
+// QuotedWriter writes CSV records with every cell wrapped in double quotes, row by row.
+// It mirrors encoding/csv.Writer (Write, WriteAll, Flush, Error), so it can replace csv.NewWriter
+// where every cell must be quoted, including streaming into a gzip or file writer.
+// encoding/csv.Writer only quotes the cells that need it.
+type QuotedWriter struct {
+        // UseCRLF ends each record with \r\n instead of \n.
+        UseCRLF bool
+        w       *bufio.Writer
+}
+
+// NewQuotedWriter returns a QuotedWriter that writes to w.
+func NewQuotedWriter(w io.Writer) *QuotedWriter <span class="cov8" title="1">{
+        return &amp;QuotedWriter{w: bufio.NewWriter(w)}
+}</span>
+
+// Write writes a single record. Writes are buffered, so Flush must be called to ensure the record reaches w.
+func (q *QuotedWriter) Write(record []string) error <span class="cov8" title="1">{
+        for i, cell := range record </span><span class="cov8" title="1">{
+                if i &gt; 0 </span><span class="cov8" title="1">{
+                        if err := q.w.WriteByte(','); err != nil </span><span class="cov0" title="0">{
+                                return err
+                        }</span>
+                }
+                <span class="cov8" title="1">if _, err := q.w.WriteString(QuoteCell(cell)); err != nil </span><span class="cov0" title="0">{
+                        return err
+                }</span>
+        }
+        <span class="cov8" title="1">lineEnd := "\n"
+        if q.UseCRLF </span><span class="cov8" title="1">{
+                lineEnd = "\r\n"
+        }</span>
+        <span class="cov8" title="1">_, err := q.w.WriteString(lineEnd)
+        return err</span>
+}
+
+// WriteAll writes multiple records followed by a Flush, returning any error from the Flush.
+func (q *QuotedWriter) WriteAll(records [][]string) error <span class="cov8" title="1">{
+        for _, record := range records </span><span class="cov8" title="1">{
+                if err := q.Write(record); err != nil </span><span class="cov0" title="0">{
+                        return err
+                }</span>
+        }
+        <span class="cov8" title="1">return q.w.Flush()</span>
+}
+
+// Flush writes any buffered data to the underlying io.Writer. Call Error to check whether it failed.
+func (q *QuotedWriter) Flush() <span class="cov8" title="1">{
+        _ = q.w.Flush()
+}</span>
+
+// Error reports any error that has occurred during a previous Write or Flush.
+func (q *QuotedWriter) Error() error <span class="cov8" title="1">{
+        _, err := q.w.Write(nil)
+        return err
+}</span>
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">package csvx
+
+import (
+        "bytes"
+        "encoding/csv"
+        "io"
+        "os"
+)
+
+// ReadByte reads the entire contents of the file with the specified filename and returns them as a slice of bytes.
+// If an error occurs during the operation, a nil slice will be returned. This function can be used to read the contents
+// of text files or other files that are encoded as byte streams. Note that this function may not be suitable for reading
+// large files, as it reads the entire file into memory at once. For large files, consider using the os package or
+// a buffered reader to read the file in smaller chunks.
+func ReadByte(filename string) []byte <span class="cov8" title="1">{
+        data, err := os.ReadFile(filename)
+        if err != nil </span><span class="cov8" title="1">{
+                return []byte{}
+        }</span>
+        <span class="cov8" title="1">return data</span>
+}
+
+// ByteReader creates an io.Reader from a byte slice.
+// It allows the byte data to be read sequentially as a stream.
+func ByteReader(data []byte, options ...func(r *csv.Reader)) [][]string <span class="cov8" title="1">{
+        // Create a bytes.Reader from the byte slice
+        byteReader := bytes.NewReader(data)
+
+        // Parse the file
+        r := csv.NewReader(byteReader)
+
+        return Reader(r, options...)
+}</span>
+
+// Reader wraps an existing io.Reader to provide additional functionality.
+// It may include features like buffering or line-by-line reading.
+func Reader(r *csv.Reader, options ...func(r *csv.Reader)) [][]string <span class="cov8" title="1">{
+        r.LazyQuotes = true
+        r.Comma = ','
+        r.Comment = '#' // Set the comment character (lines beginning with this are ignored)
+
+        for _, option := range options </span><span class="cov8" title="1">{
+                option(r)
+        }</span>
+
+        // Iterate through the records
+        <span class="cov8" title="1">rows := [][]string{}
+        for </span><span class="cov8" title="1">{
+                // Read each record from csv
+                record, e := r.Read()
+                if e == io.EOF </span><span class="cov8" title="1">{
+                        break</span>
+                }
+                <span class="cov8" title="1">rows = append(rows, record)</span>
+        }
+
+        <span class="cov8" title="1">return rows</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>

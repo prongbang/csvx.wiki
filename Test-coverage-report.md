@@ -1,0 +1,1 @@
+This project aims for high test coverage.
